@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FoodLink - Food Donation Platform</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Firebase Config Notice -->
+  <div id="firebase-notice" class="firebase-notice">
+    <div class="notice-content">
+      <h3>⚠️ Firebase Configuration Required</h3>
+      <p>Please replace the Firebase configuration in app.js with your own Firebase project credentials.</p>
+      <button onclick="closeFirebaseNotice()" class="btn btn--primary btn--sm">Got it</button>
+    </div>
+  </div>
+
+  <!-- Navigation -->
+  <nav id="navbar" class="navbar hidden">
+    <div class="navbar-container">
+      <div class="navbar-brand">
+        <span class="logo">🍽️ FoodLink</span>
+      </div>
+      <button class="navbar-toggle" onclick="toggleMobileMenu()">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+      <div id="navbar-menu" class="navbar-menu">
+        <div id="donor-menu" class="menu-items hidden">
+          <a href="#" onclick="showPage('donor-dashboard')">Home</a>
+          <a href="#" onclick="showPage('post-food')">Post Food</a>
+          <a href="#" onclick="showPage('my-posts')">My Posts</a>
+          <a href="#" onclick="showPage('manage-requests')">Manage Requests</a>
+          <a href="#" onclick="showPage('profile')">Profile</a>
+          <a href="#" onclick="logout()">Logout</a>
+        </div>
+        <div id="receiver-menu" class="menu-items hidden">
+          <a href="#" onclick="showPage('receiver-dashboard')">Home</a>
+          <a href="#" onclick="showPage('browse-food')">Browse Food</a>
+          <a href="#" onclick="showPage('my-requests')">My Requests</a>
+          <a href="#" onclick="showPage('notifications')">Notifications <span id="notif-badge" class="badge hidden">0</span></a>
+          <a href="#" onclick="showPage('profile')">Profile</a>
+          <a href="#" onclick="logout()">Logout</a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Auth Pages -->
+  <div id="auth-container" class="auth-container">
+    <!-- Login Page -->
+    <div id="login-page" class="auth-page">
+      <div class="auth-card">
+        <div class="auth-header">
+          <h1>🍽️ FoodLink</h1>
+          <p>Share Food, Share Love</p>
+        </div>
+        <form id="login-form" onsubmit="handleLogin(event)">
+          <div class="form-group">
+            <label class="form-label">Email</label>
+            <input type="email" class="form-control" id="login-email" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <input type="password" class="form-control" id="login-password" required>
+          </div>
+          <button type="submit" class="btn btn--primary btn--full-width">Login</button>
+        </form>
+        <p class="auth-switch">Don't have an account? <a href="#" onclick="showAuthPage('signup')">Sign Up</a></p>
+      </div>
+    </div>
+
+    <!-- Signup Page -->
+    <div id="signup-page" class="auth-page hidden">
+      <div class="auth-card">
+        <div class="auth-header">
+          <h1>🍽️ FoodLink</h1>
+          <p>Create Your Account</p>
+        </div>
+        <form id="signup-form" onsubmit="handleSignup(event)">
+          <div class="form-group">
+            <label class="form-label">Full Name</label>
+            <input type="text" class="form-control" id="signup-name" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email</label>
+            <input type="email" class="form-control" id="signup-email" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <input type="password" class="form-control" id="signup-password" minlength="6" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone Number</label>
+            <input type="tel" class="form-control" id="signup-phone" placeholder="+1234567890" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">I want to:</label>
+            <div class="radio-group">
+              <label class="radio-label">
+                <input type="radio" name="userType" value="donor" checked>
+                <span>Donate Food (Donor)</span>
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="userType" value="receiver">
+                <span>Receive Food (Receiver)</span>
+              </label>
+            </div>
+          </div>
+          <button type="submit" class="btn btn--primary btn--full-width">Sign Up</button>
+        </form>
+        <p class="auth-switch">Already have an account? <a href="#" onclick="showAuthPage('login')">Login</a></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App Container -->
+  <div id="app-container" class="app-container hidden">
+    <!-- Donor Dashboard -->
+    <div id="donor-dashboard" class="page hidden">
+      <div class="container">
+        <div class="page-header">
+          <h2>Welcome, <span id="donor-name"></span>! 👋</h2>
+          <p class="text-secondary">Manage your food donations</p>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon">📦</div>
+            <div class="stat-info">
+              <h3 id="total-posts-stat">0</h3>
+              <p>Total Posts</p>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">✅</div>
+            <div class="stat-info">
+              <h3 id="active-posts-stat">0</h3>
+              <p>Active Posts</p>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">⏳</div>
+            <div class="stat-info">
+              <h3 id="pending-requests-stat">0</h3>
+              <p>Pending Requests</p>
+            </div>
+          </div>
+        </div>
+        <div class="quick-actions">
+          <h3>Quick Actions</h3>
+          <div class="action-cards">
+            <div class="action-card" onclick="showPage('post-food')">
+              <div class="action-icon">➕</div>
+              <h4>Post Food</h4>
+              <p>Share your food donation</p>
+            </div>
+            <div class="action-card" onclick="showPage('my-posts')">
+              <div class="action-icon">📋</div>
+              <h4>My Posts</h4>
+              <p>View and manage your posts</p>
+            </div>
+            <div class="action-card" onclick="showPage('manage-requests')">
+              <div class="action-icon">📬</div>
+              <h4>Manage Requests</h4>
+              <p>Handle food requests</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Post Food Page -->
+    <div id="post-food" class="page hidden">
+      <div class="container">
+        <div class="page-header">
+          <h2>Post Food Donation 🍽️</h2>
+          <p class="text-secondary">Share your food with those in need</p>
+        </div>
+        <div class="form-card">
+          <form id="post-food-form" onsubmit="handlePostFood(event)">
+            <div class="form-group">
+              <label class="form-label">Food Title *</label>
+              <input type="text" class="form-control" id="food-title" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Description *</label>
+              <textarea class="form-control" id="food-description" rows="3" required></textarea>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Quantity *</label>
+                <input type="text" class="form-control" id="food-quantity" placeholder="e.g., 5 servings" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Food Type *</label>
+                <select class="form-control" id="food-type" required>
+                  <option value="Veg">Vegetarian</option>
+                  <option value="Non-Veg">Non-Vegetarian</option>
+                  <option value="Both">Both</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Expiry Date *</label>
+                <input type="date" class="form-control" id="food-expiry" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Pickup Time *</label>
+                <input type="text" class="form-control" id="food-pickup" placeholder="e.g., 6:00 PM - 8:00 PM" required>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Location *</label>
+              <div class="location-input">
+                <button type="button" class="btn btn--secondary" onclick="getCurrentLocation('post')">
+                  📍 Get My Location
+                </button>
+                <span id="location-status" class="location-status"></span>
+              </div>
+              <input type="text" class="form-control" id="food-address" placeholder="Or enter address manually">
+              <input type="hidden" id="food-lat">
+              <input type="hidden" id="food-lng">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Contact Phone *</label>
+              <input type="tel" class="form-control" id="food-contact" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Food Image URL (Optional)</label>
+              <input type="url" class="form-control" id="food-image" placeholder="https://example.com/image.jpg">
+            </div>
+            <button type="submit" class="btn btn--primary btn--full-width">Post Food Donation</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- My Posts Page -->
+    <div id="my-posts" class="page hidden">
+      <div class="container">
+        <div class="page-header">
+          <h2>My Food Posts 📋</h2>
+          <p class="text-secondary">View and manage your donations</p>
+        </div>
+        <div id="my-posts-list" class="food-grid"></div>
+      </div>
+    </div>
+
+    <!-- Manage Requests Page -->
+    <div id="manage-requests" class="page hidden">
+      <div class="container">
+        <div class="page-header">
+          <h2>Manage Requests 📬</h2>
+          <p class="text-secondary">Handle food requests from receivers</p>
+        </div>
+        <div id="requests-list" class="requests-container"></div>
+      </div>
+    </div>
+
+    <!-- Receiver Dashboard -->
+    <div id="receiver-dashboard" class="page hidden">
+      <div class="container">
+        <div class="page-header">
+          <h2>Welcome, <span id="receiver-name"></span>! 👋</h2>
+          <p class="text-secondary">Find food donations near you</p>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon">📨</div>
+            <div class="stat-info">
+              <h3 id="total-requests-stat">0</h3>
+              <p>Total Requests</p>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">✅</div>
+            <div class="stat-info">
+              <h3 id="accepted-requests-stat">0</h3>
+              <p>Accepted Requests</p>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">🍽️</div>
+            <div class="stat-info">
+              <h3 id="nearby-food-stat">0</h3>
+              <p>Nearby Food Available</p>
+            </div>
+          </div>
+        </div>
+        <div class="quick-actions">
+          <h3>Quick Actions</h3>
+          <div class="action-cards">
+            <div class="action-card" onclick="showPage('browse-food')">
+              <div class="action-icon">🔍</div>
+              <h4>Browse Food</h4>
+              <p>Find available donations</p>
+            </div>
+            <div class="action-card" onclick="showPage('my-requests')">
+              <div class="action-icon">📝</div>
+              <h4>My Requests</h4>
+              <p>Check your request status</p>
+            </div>
+            <div class="action-card" onclick="showPage('notifications')">
+              <div class="action-icon">🔔</div>
+              <h4>Notifications</h4>
+              <p>View acceptance notifications</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Browse Food Page -->
+    <div id="browse-food" class="page hidden">
+      <div class="container">
+        <div class="page-header">
+          <h2>Browse Food Donations 🔍</h2>
+          <p class="text-secondary">Find food near your location</p>
+        </div>
+        <div class="filters">
+          <button class="btn btn--secondary" onclick="getCurrentLocation('browse')">
+            📍 Use My Location
+          </button>
+          <select class="form-control" id="food-type-filter" onchange="filterFood()">
+            <option value="all">All Types</option>
+            <option value="Veg">Vegetarian</option>
+            <option value="Non-Veg">Non-Vegetarian</option>
+            <option value="Both">Both</option>
+          </select>
+          <input type="text" class="form-control" id="search-food" placeholder="Search food..." oninput="filterFood()">
+        </div>
+        <div id="browse-food-list" class="food-grid"></div>
+      </div>
+    </div>
+
+    <!-- My Requests Page -->
+    <div id="my-requests" class="page hidden">
+      <div class="container">
+        <div class="page-header">
+          <h2>My Requests 📝</h2>
+          <p class="text-secondary">Track your food requests</p>
+        </div>
+        <div id="my-requests-list" class="requests-container"></div>
+      </div>
+    </div>
+
+    <!-- Notifications Page -->
+    <div id="notifications" class="page hidden">
+      <div class="container">
+        <div class="page-header">
+          <h2>Notifications 🔔</h2>
+          <p class="text-secondary">Stay updated with your requests</p>
+        </div>
+        <div id="notifications-list" class="notifications-container"></div>
+      </div>
+    </div>
+
+    <!-- Profile Page -->
+    <div id="profile" class="page hidden">
+      <div class="container">
+        <div class="page-header">
+          <h2>My Profile 👤</h2>
+          <p class="text-secondary">Manage your account information</p>
+        </div>
+        <div class="form-card">
+          <form id="profile-form" onsubmit="handleUpdateProfile(event)">
+            <div class="form-group">
+              <label class="form-label">Full Name</label>
+              <input type="text" class="form-control" id="profile-name" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Email</label>
+              <input type="email" class="form-control" id="profile-email" disabled>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Phone Number</label>
+              <input type="tel" class="form-control" id="profile-phone" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Account Type</label>
+              <input type="text" class="form-control" id="profile-type" disabled>
+            </div>
+            <button type="submit" class="btn btn--primary">Update Profile</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modals -->
+  <!-- Request Food Modal -->
+  <div id="request-modal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Request Food</h3>
+        <button class="modal-close" onclick="closeModal('request-modal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="request-food-details" class="food-details"></div>
+        <form id="request-form" onsubmit="handleRequestFood(event)">
+          <div class="form-group">
+            <label class="form-label">Message to Donor</label>
+            <textarea class="form-control" id="request-message" rows="4" required></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Your Contact Number</label>
+            <input type="tel" class="form-control" id="request-contact" required>
+          </div>
+          <input type="hidden" id="request-post-id">
+          <input type="hidden" id="request-donor-id">
+          <button type="submit" class="btn btn--primary btn--full-width">Submit Request</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Food Modal -->
+  <div id="edit-modal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Edit Food Post</h3>
+        <button class="modal-close" onclick="closeModal('edit-modal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="edit-food-form" onsubmit="handleEditFood(event)">
+          <div class="form-group">
+            <label class="form-label">Food Title</label>
+            <input type="text" class="form-control" id="edit-title" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Description</label>
+            <textarea class="form-control" id="edit-description" rows="3" required></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Quantity</label>
+              <input type="text" class="form-control" id="edit-quantity" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Food Type</label>
+              <select class="form-control" id="edit-type" required>
+                <option value="Veg">Vegetarian</option>
+                <option value="Non-Veg">Non-Vegetarian</option>
+                <option value="Both">Both</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Expiry Date</label>
+              <input type="date" class="form-control" id="edit-expiry" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Pickup Time</label>
+              <input type="text" class="form-control" id="edit-pickup" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Address</label>
+            <input type="text" class="form-control" id="edit-address">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Contact Phone</label>
+            <input type="tel" class="form-control" id="edit-contact" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Image URL</label>
+            <input type="url" class="form-control" id="edit-image">
+          </div>
+          <input type="hidden" id="edit-post-id">
+          <button type="submit" class="btn btn--primary btn--full-width">Save Changes</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirm-modal" class="modal hidden">
+    <div class="modal-content modal-sm">
+      <div class="modal-header">
+        <h3 id="confirm-title">Confirm Action</h3>
+        <button class="modal-close" onclick="closeModal('confirm-modal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-message"></p>
+        <div class="modal-actions">
+          <button class="btn btn--secondary" onclick="closeModal('confirm-modal')">Cancel</button>
+          <button class="btn btn--primary" id="confirm-action-btn">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chatbot -->
+  <div id="chatbot-container">
+    <button id="chatbot-toggle" class="chatbot-toggle" onclick="toggleChatbot()">
+      💬
+    </button>
+    <div id="chatbot-window" class="chatbot-window hidden">
+      <div class="chatbot-header">
+        <h4>FoodLink Assistant 🤖</h4>
+        <div class="chatbot-controls">
+          <button onclick="toggleChatbot()" class="chatbot-btn">─</button>
+        </div>
+      </div>
+      <div id="chatbot-messages" class="chatbot-messages">
+        <div class="bot-message">
+          <p>Hi! I'm your FoodLink assistant. How can I help you today?</p>
+        </div>
+      </div>
+      <div class="chatbot-quick-actions">
+        <button class="quick-action-btn" onclick="handleQuickAction('post_food')">How to post food?</button>
+        <button class="quick-action-btn" onclick="handleQuickAction('request_food')">How to request food?</button>
+        <button class="quick-action-btn" onclick="handleQuickAction('manage_requests')">Manage requests</button>
+      </div>
+      <div class="chatbot-input">
+        <input type="text" id="chatbot-input-field" placeholder="Ask me anything..." onkeypress="handleChatInput(event)">
+        <button onclick="sendChatMessage()" class="chatbot-send-btn">➤</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+  
+  <!-- App Script -->
+  <script src="app.js"></script>
+</body>
+</html>
